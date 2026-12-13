@@ -829,6 +829,7 @@ def state_feature(key):
 # ==================================================================
 # app.py — السيرفر + main
 # ==================================================================
+import datetime
 import json
 import os
 import sys
@@ -975,6 +976,49 @@ def poll_forever():
             time.sleep(3)
 
 
+KEEP_WARM_MINUTES = 10
+KEEP_WARM_FIRST_HOUR = 6
+KEEP_WARM_LAST_HOUR = 1
+
+
+def _in_warm_window(hour):
+    """الساعات اللي أحمد بيستخدم فيها البوت: من ٦ الصبح لـ ٢ بالليل بتوقيت القاهرة."""
+    if KEEP_WARM_FIRST_HOUR <= KEEP_WARM_LAST_HOUR:
+        return KEEP_WARM_FIRST_HOUR <= hour <= KEEP_WARM_LAST_HOUR
+    return hour >= KEEP_WARM_FIRST_HOUR or hour <= KEEP_WARM_LAST_HOUR
+
+
+def keep_warm_forever():
+    """بينبّه الخدمة على نفسها كل شوية عشان Render ما ينامش في وقت الاستخدام.
+
+    Render بينيم الخدمة المجانية بعد ١٥ دقيقة من غير طلبات داخلة، والطلب على
+    الرابط العام بيعتبره طلب داخل. مفيش أي فلوس ولا خدمة برّه.
+    """
+    url = (PUBLIC_URL or "").rstrip("/")
+    if not url:
+        print("[keepalive] PUBLIC_URL missing, self-ping off", flush=True)
+        return
+    try:
+        from zoneinfo import ZoneInfo
+        cairo = ZoneInfo("Africa/Cairo")
+    except Exception:  # noqa: BLE001
+        cairo = None
+    target = url + "/health"
+    time.sleep(90)
+    while True:
+        try:
+            hour = datetime.datetime.now(cairo).hour if cairo else 12
+            if _in_warm_window(hour):
+                request = urllib.request.Request(target, headers={"User-Agent": "mido-keepalive"})
+                with urllib.request.urlopen(request, timeout=60) as response:
+                    print("[keepalive] ping %s -> %s" % (target, response.status), flush=True)
+            else:
+                print("[keepalive] outside window (hour %s), sleeping" % hour, flush=True)
+        except Exception as error:  # noqa: BLE001
+            print("[keepalive] ping failed: %s" % error, flush=True)
+        time.sleep(KEEP_WARM_MINUTES * 60)
+
+
 def main():
     if not TOKEN:
         print("[app] BOT_TOKEN missing — HTTP server starts, Telegram disabled", flush=True)
@@ -988,6 +1032,7 @@ def main():
     if os.environ.get("MODE") == "poll":
         poll_forever()
         return
+    threading.Thread(target=keep_warm_forever, daemon=True).start()
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     server.daemon_threads = True
     print("[app] listening on %s" % PORT, flush=True)
