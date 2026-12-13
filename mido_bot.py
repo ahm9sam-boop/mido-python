@@ -2755,9 +2755,9 @@ def poll_forever():
 
 def main():
     if not TOKEN:
-        print("[app] BOT_TOKEN missing — refusing to start", flush=True)
-        sys.exit(1)
-    print("[app] starting as @%s" % BOT.tg.me().get("username"), flush=True)
+        print("[app] BOT_TOKEN missing — HTTP server starts, Telegram disabled", flush=True)
+    else:
+        print("[app] starting as @%s" % BOT.tg.me().get("username"), flush=True)
     print("[app] ai keys: %s | admins: %s" % (have_keys(),
                                               sorted(ADMIN_IDS)), flush=True)
     if os.environ.get("SET_WEBHOOK") == "1":
