@@ -221,13 +221,31 @@ def reply_kb():
             "is_persistent": True}
 
 
-def _btn(text, data=None, url=None):
+PRIMARY_STYLES = {"ai", "stu", "svc", "quiz"}
+SUCCESS_STYLES = {"pdf_summary", "transcribe", "new", "contact"}
+
+
+def _btn(text, data=None, url=None, style=None):
     button = {"text": text}
     if data is not None:
         button["callback_data"] = data
     if url is not None:
         button["url"] = url
+    if style:
+        button["style"] = style
     return button
+
+
+def style_rows(rows):
+    """نفس ألوان أزرار ميدو الأصلية: أزرق للأقسام الأساسية، أخضر للجديد والتواصل."""
+    for row in rows:
+        for button in row:
+            data = button.get("callback_data")
+            if data in PRIMARY_STYLES:
+                button["style"] = "primary"
+            elif data in SUCCESS_STYLES:
+                button["style"] = "success"
+    return rows
 
 
 def back_kb():
@@ -288,7 +306,7 @@ def main_kb(hidden=None):
         rows.append([_btn("ℹ️ مساعدة", "help")])
     if "contact" not in hidden:
         rows.append([_btn("👤 تواصل مع المالك", "contact")])
-    return {"inline_keyboard": rows}
+    return {"inline_keyboard": style_rows(rows)}
 
 
 SERVICE_ROWS = [
@@ -306,7 +324,6 @@ SERVICE_ROWS = [
     [("📄 صور لـ PDF", "svc_imgpdf"), ("🧾 استخراج نص مقال", "svc_article")],
     [("💱 تحويل عملة", "svc_cv"), ("💊 معلومات دواء", "svc_drug")],
     [("📱 معلومات قناة تليجرام", "svc_tginfo"), ("✉️ فحص بريد إلكتروني", "svc_emailcheck")],
-    [("📶 النت اتصالات فودافون اورانج", "tel")],
     [("🔙 رجوع للقائمة", "menu")],
 ]
 
@@ -325,7 +342,7 @@ def filter_rows(rows, hidden):
                 or b.get("callback_data") not in hidden]
         if kept:
             out.append(kept)
-    return {"inline_keyboard": out}
+    return {"inline_keyboard": style_rows(out)}
 
 
 def services_kb(hidden=None):
@@ -351,7 +368,7 @@ def student_kb(hidden=None):
     return filter_rows(rows, hidden)
 
 
-def scripts_kb(names):
+def scripts_kb(names, admin=False):
     rows = []
     current = []
     for name in names:
@@ -361,7 +378,8 @@ def scripts_kb(names):
             current = []
     if current:
         rows.append(current)
-    rows.append([_btn("➕ إضافة سكريبت", "scr_add")])
+    if admin:
+        rows.append([_btn("➕ إضافة سكريبت", "scr_add")])
     rows.append([_btn("🔙 رجوع للقائمة", "menu")])
     return {"inline_keyboard": rows}
 
