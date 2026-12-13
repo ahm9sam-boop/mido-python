@@ -539,7 +539,8 @@ class Bot(object):
             self.route_tel(data, chat_id, message_id)
         elif data == "scripts":
             names = list_scripts()
-            tg.edit(chat_id, message_id, SCRIPTS_MSG, html=True, kb=scripts_kb(names))
+            tg.edit(chat_id, message_id, SCRIPTS_MSG, html=True,
+                    kb=scripts_kb(names, admin=is_admin(user_id)))
         elif data == "scr_add":
             if not is_admin(user_id):
                 tg.send(chat_id, "الإضافة للأدمن بس 🙏")
@@ -551,7 +552,7 @@ class Bot(object):
                     "أو ابعت الاسم بس في رسالة، وبعدها ابعت الكود في رسالة تانية.",
                     html=True, kb=back_kb())
         elif data.startswith("scr:"):
-            self.run_script(chat_id, data[4:])
+            self.run_script(chat_id, data[4:], user_id)
         elif data == "scr_stop":
             if self.runner.cancel():
                 tg.send(chat_id, "⛔ بوّقف السكريبت.")
@@ -565,7 +566,7 @@ class Bot(object):
             ok = delete_script(name)
             tg.edit(chat_id, message_id,
                     ("🗑 اتشال السكريبت <b>%s</b>" if ok else "مفيش سكريبت بالاسم ده") % esc(name),
-                    html=True, kb=scripts_kb(list_scripts()))
+                    html=True, kb=scripts_kb(list_scripts(), admin=True))
         elif data.startswith("adm_toggle:"):
             if not is_admin(user_id):
                 tg.send(chat_id, "ده للأدمن بس 🙏")
@@ -698,11 +699,11 @@ class Bot(object):
             tg.send(chat_id, "مقدرتش أنفذ الخدمة دي دلوقتي، جرب تاني 🙏", kb=svc_back_kb())
 
     # ---------------- السكريبتات ----------------
-    def run_script(self, chat_id, name):
+    def run_script(self, chat_id, name, user_id=0):
         source = read_script(name)
         if source is None:
             self.tg.send(chat_id, "مفيش سكريبت بالاسم ده 🙏",
-                         kb=scripts_kb(list_scripts()))
+                         kb=scripts_kb(list_scripts(), admin=is_admin(user_id)))
             return
         started = self.runner.start(
             chat_id, name, source,
@@ -734,7 +735,7 @@ class Bot(object):
                 return
             write_script(name, text)
             self.tg.send(chat_id, "✅ اتضاف السكريبت <b>%s</b>" % esc(name), html=True,
-                         kb=scripts_kb(list_scripts()))
+                         kb=scripts_kb(list_scripts(), admin=True))
             return
         # الرسالة الأولى فيها الاسم + الكود مع بعض
         lines = text.splitlines()
@@ -756,7 +757,7 @@ class Bot(object):
             return
         write_script(name, code)
         self.tg.send(chat_id, "✅ اتضاف السكريبت <b>%s</b>" % esc(name), html=True,
-                     kb=scripts_kb(list_scripts()))
+                     kb=scripts_kb(list_scripts(), admin=True))
 
     # ---------------- المساعد + التحويل ----------------
     def ask_chat(self, user_id, text):
