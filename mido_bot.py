@@ -2688,20 +2688,18 @@ class Handler(BaseHTTPRequestHandler):
         self._reply(404, "Not found")
 
     def selftest(self):
-        import ai
-        import services
         report = {"ai": None, "services": {}, "scripts": 0}
         try:
-            report["ai"] = ai.ask("قول كلمة: تمام", "رد بكلمة واحدة بس.")[:80]
+            report["ai"] = ask("قول كلمة: تمام", "رد بكلمة واحدة بس.")[:80]
         except Exception as error:  # noqa: BLE001
             report["ai"] = "ERROR: " + str(error)[:200]
         checks = {
-            "weather": lambda: services.get_json(
+            "weather": lambda: get_json(
                 "https://geocoding-api.open-meteo.com/v1/search?name=Cairo&count=1")["results"][0]["name"],
-            "fx": lambda: services.get_json("https://open.er-api.com/v6/latest/USD")["rates"]["EGP"],
-            "quran": lambda: services.get_json(
+            "fx": lambda: get_json("https://open.er-api.com/v6/latest/USD")["rates"]["EGP"],
+            "quran": lambda: get_json(
                 "https://api.alquran.cloud/v1/ayah/random/quran-uthmani")["data"]["numberInSurah"],
-            "prayer": lambda: services.get_json(
+            "prayer": lambda: get_json(
                 "https://api.aladhan.com/v1/timingsByCity?city=Cairo&country=Egypt&method=5"
             )["data"]["timings"]["Fajr"],
         }
@@ -2711,8 +2709,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as error:  # noqa: BLE001
                 report["services"][name] = "ERROR: " + str(error)[:120]
         try:
-            import scripts_runner
-            report["scripts"] = len(scripts_runner.list_scripts())
+            report["scripts"] = len(list_scripts())
         except Exception:  # noqa: BLE001
             pass
         return report
